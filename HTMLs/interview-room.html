@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Room</title>
+    <style>
+        /* --- Basic Setup --- */
+        html, body {
+            margin: 0; padding: 0; height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f0f2f5; overflow: hidden;
+        }
+        
+        /* --- Main Layout --- */
+        .interview-container { display: flex; height: 100vh; width: 100vw; }
+
+        /* --- Left Side: Problem Description --- */
+        .problem-panel {
+            flex: 1;
+            background-color: #ffffff;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            color: #333;
+            /* Use flex-column to manage tabs */
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* Let content container scroll */
+        }
+        
+        /* Tabs for Left Panel */
+        .problem-panel .tabs {
+            display: flex;
+            padding: 0 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            flex-shrink: 0;
+        }
+        .problem-panel .tab-link {
+            padding: 0.75rem 0.5rem;
+            margin-right: 1.5rem;
+            cursor: pointer;
+            background: none;
+            border: none;
+            color: #555;
+            font-size: 0.95rem;
+            font-weight: 500;
+            border-bottom: 2px solid transparent;
+        }
+        .problem-panel .tab-link.active {
+            color: #000;
+            border-bottom: 2px solid #0a66c2; /* Changed accent color */
+        }
+        .problem-panel .tab-content-container {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 0 1.5rem; /* Padding applied here */
+        }
+        .problem-panel .tab-content { display: none; }
+        .problem-panel .tab-content.active { display: block; }
+        
+        .problem-panel h1 { color: #0d1117; margin-top: 1.5rem; }
+        .problem-panel p { line-height: 1.6; }
+        .problem-panel code {
+            background-color: #e8e8e8;
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+        .problem-panel hr {
+            border: 0;
+            border-top: 1px solid #e0e0e0;
+            margin: 1.5rem 0;
+        }
+        .problem-panel pre {
+            background-color: #f7f7f7;
+            padding: 1rem;
+            border-radius: 4px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+
+        /* --- Right Side: Code Editor --- */
+        .editor-panel {
+            flex: 1; display: flex; flex-direction: column; background-color: #1e1e1e;
+        }
+
+        /* Editor Toolbar */
+        .editor-controls {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.5rem 1rem; background-color: #252526;
+        }
+        #language-selector {
+            padding: 0.4rem 0.6rem; border-radius: 4px; border: 1px solid #3c3c3c;
+            background-color: #333333; color: #cccccc; font-size: 0.9rem;
+        }
+
+        #editor-container { flex-grow: 1; width: 100%; }
+        
+        /* --- Run/Console Panel --- */
+        .run-panel {
+            min-height: 250px;
+            max-height: 40%; /* Prevent it from growing too large */
+            background-color: #252526;
+            border-top: 1px solid #3c3c3c;
+            display: flex;
+            flex-direction: column;
+            color: #cccccc;
+            resize: vertical; /* Allow user to resize */
+            overflow: auto; /* Handle overflow if resized too small */
+        }
+        
+        /* Main Tab Styles */
+        .run-panel .tabs {
+            display: flex;
+            padding: 0 1rem;
+            border-bottom: 1px solid #3c3c3c;
+            flex-shrink: 0;
+        }
+        .run-panel .tab-link {
+            padding: 0.75rem 1rem; cursor: pointer; background: none; border: none;
+            color: #8e8e8e; font-size: 0.9rem; border-bottom: 2px solid transparent;
+        }
+        .run-panel .tab-link.active {
+            color: #ffffff;
+            border-bottom: 2px solid #007acc;
+        }
+        .run-panel .tab-content-container { 
+            flex-grow: 1; 
+            overflow-y: auto; 
+            padding: 1rem; 
+        }
+        .run-panel .tab-content { display: none; }
+        .run-panel .tab-content.active { display: block; }
+        
+        /* Styles for nested Testcase tabs */
+        .testcase-tabs {
+            display: flex;
+            flex-wrap: wrap; /* Allow tabs to wrap on small screens */
+            margin-bottom: 0.8rem;
+        }
+        .testcase-tab-link {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            color: #8e8e8e;
+            background-color: transparent;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 4px;
+            margin-bottom: 4px;
+        }
+        .testcase-tab-link.active {
+            color: #ffffff;
+            background-color: #3c3c3c; /* Matches input bg */
+            border-color: #3c3c3c;
+        }
+        .testcase-tab-content { display: none; }
+        .testcase-tab-content.active { display: block; }
+
+        .testcase-input-group { margin-bottom: 0.8rem; }
+        .testcase-input-label {
+            display: block; margin-bottom: 0.4rem; font-size: 0.85rem;
+            font-weight: 600; color: #a0a0a0;
+        }
+        .testcase-input-area {
+            width: calc(100% - 1.2rem); background-color: #3c3c3c;
+            border: 1px solid #555; border-radius: 4px; color: #d4d4d4; padding: 0.5rem;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            resize: vertical; min-height: 30px;
+        }
+        
+        /* Test Result Styles */
+        #result-content pre {
+            background-color: #1e1e1e; border-radius: 4px; padding: 0.5rem;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 0.85rem; white-space: pre-wrap; color: #d4d4d4; margin: 0.5rem 0;
+        }
+        #result-content .error { color: #F44336; font-weight: bold; }
+        #result-content .success { color: #4CAF50; font-weight: bold; }
+        
+        /* --- Styles for the result tab content lines --- */
+        .result-line {
+            display: flex;
+            align-items: baseline; /* Aligns label with first line of code */
+            margin-bottom: 8px; /* Adds spacing between lines */
+            color: #d4d4d4; /* Match text color */
+        }
+        .result-line strong {
+            margin-right: 8px; /* Adds space after label */
+            flex-shrink: 0; /* Prevents label from shrinking */
+            color: #a0a0a0; /* Make label slightly dimmer */
+        }
+        .result-line pre {
+            margin: 0; /* Remove default <pre> margins */
+            flex-grow: 1; /* Allow <pre> to take remaining space */
+            white-space: pre-wrap; /* This is the wrapping you wanted */
+            background-color: transparent; /* Remove the specific pre background for result lines */
+            padding: 0; /* Remove padding */
+            border-radius: 0;
+        }
+
+        /* Footer with Buttons */
+        .action-footer {
+            padding: 0.5rem 1rem; background-color: #252526; display: flex;
+            justify-content: flex-end; align-items: center; gap: 1rem;
+            border-top: 1px solid #000;
+            flex-shrink: 0;
+        }
+        .action-footer button {
+            padding: 0.6rem 1.2rem; font-size: 0.9rem; font-weight: 600;
+            border-radius: 6px; cursor: pointer; transition: background-color 0.2s;
+        }
+        #run-btn {
+            color: #ffffff; background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        #run-btn:hover { background-color: rgba(255, 255, 255, 0.2); }
+        #submit-btn {
+            color: #ffffff; background-color: #2ea44f;
+            border: 1px solid rgba(27, 31, 36, 0.15);
+        }
+        #submit-btn:hover { background-color: #2c974b; }
+    </style>
+</head>
+<body>
+    <div class="interview-container">
+        <div class="problem-panel">
+            <div class="tabs">
+                <button class="tab-link active" data-tab="description">Description</button>
+                <button class="tab-link" data-tab="solutions">Solutions</button>
+                <button class="tab-link" data-tab="submissions">Submissions</button>
+            </div>
+            <div class="tab-content-container">
+                <div id="description-content" class="tab-content active">
+                    <h1 id="problem-title">Loading...</h1>
+                    <div id="problem-description"></div>
+                </div>
+                <div id="solutions-content" class="tab-content">
+                    <p style="margin-top: 1.5rem;">Solutions are not available for this problem.</p>
+                </div>
+                <div id="submissions-content" class="tab-content">
+                    <p style="margin-top: 1.5rem;">You have not made any submissions yet.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="editor-panel">
+            <div class="editor-controls">
+                <select id="language-selector">
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python</option>
+                    <option value="cpp" selected>C++</option>
+                    <option value="java">Java</option>
+                </select>
+            </div>
+            <div id="editor-container"></div>
+            <div class="run-panel">
+                <div class="tabs">
+                    <button class="tab-link active" data-tab="testcase">Testcase</button>
+                    <button class="tab-link" data-tab="result">Test Result</button>
+                </div>
+                <div class="tab-content-container">
+                    <div id="testcase-content" class="tab-content active">
+                        </div>
+                    <div id="result-content" class="tab-content">
+                    <pre>Click "Run" to see test results.</pre>
+                    </div>
+                </div>
+            </div>
+            <div class="action-footer">
+                <button id="run-btn">Run</button>
+                <button id="submit-btn">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs/loader.js"></script>
+    <script>
+        // Contains all 6 problems (WITH CONSTRAINTS)
+        const problemDetails = {
+            'lexicographically-smallest-string': {
+                title: 'Lexicographically Smallest String After Applying Operations',
+                description: `
+                    <p>You are given a string <code>s</code> of <strong>even</strong> length consisting of digits from <code>0</code> to <code>9</code>, and two integers <code>a</code> and b.</code></p>
+                    <p>You can apply either of the following two operations any number of times and in any order on <code>s</code>:</p>
+                    <ul>
+                        <li>Add <code>a</code> to all odd indices of <code>s</code> (<strong>0-indexed</strong>). Digits post <code>9</code> are cycled back to <code>0</code>. For example, if <code>s = "3456"</code> and <code>a = 5</code>, <code>s</code> becomes <code>"3951"</code>.</li>
+                        <li>Rotate <code>s</code> to the right by <code>b</code> positions. For example, if <code>s = "3456"</code> and <code>b = 1</code>, <code>s</code> becomes <code>"6345"</code>.</li>
+                    </ul>
+                    <p>Return <em>the <strong>lexicographically smallest</strong> string you can obtain by applying the above operations any number of times on</em> <code>s</code>.</p>
+                    <hr>
+                    <p><strong>Example 1:</strong></p>
+                    <pre><strong>Input:</strong> s = "5525", a = 9, b = 2
+<strong>Output:</strong> "2050"</pre>
+                    <hr>
+                    <p><strong>Example 2:</strong></p>
+                    <pre><strong>Input:</strong> s = "74", a = 5, b = 1
+<strong>Output:</strong> "24"</pre>
+                    <hr>
+                    <p><strong>Example 3:</strong></p>
+                    <pre><strong>Input:</strong> s = "0011", a = 4, b = 2
+<strong>Output:</strong> "0011"</pre>
+                    <hr>
+                    <p><strong>Constraints:</strong></p>
+                    <ul>
+                        <li><code>2 <= s.length <= 100</code></li>
+                        <li><code>s.length</code> is even.</li>
+                        <li><code>s</code> consists of digits from <code>0</code> to <code>9</code> only.</li>
+                        <li><code>1 <= a <= 9</code></li>
+                        <li><code>1 <= b <= s.length - 1</code></li>
+                    </ul>
+                `,
+                functionName: 'findLexSmallestString',
+                testcases: [
+                    { input: { s: "5525", a: 9, b: 2 }, expected: "2050" },
+                    { input: { s: "74", a: 5, b: 1 }, expected: "24" },
+                    { input: { s: "0011", a: 4, b: 2 }, expected: "0011" },
+                ]
+            },
+            'two-sum': {
+                title: 'Two Sum',
+                description: `
+                    <p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return <em>indices of the two numbers such that they add up to <code>target</code></em>.</p>
+                    <p>You may assume that each input would have <strong>exactly one solution</strong>, and you may not use the <em>same</em> element twice.</p>
+                    <p>You can return the answer in any order.</p>
+                    <hr>
+                    <p><strong>Example 1:</strong></p>
+                    <pre><strong>Input:</strong> nums = [2,7,11,15], target = 9
+<strong>Output:</strong> [0,1]
+<strong>Explanation:</strong> Because nums[0] + nums[1] == 9, we return [0, 1].</pre>
+                    <hr>
+                    <p><strong>Example 2:</strong></p>
+                    <pre><strong>Input:</strong> nums = [3,2,4], target = 6
+<strong>Output:</strong> [1,2]</pre>
+                    <hr>
+                    <p><strong>Constraints:</strong></p>
+                    <ul>
+                        <li><code>2 <= nums.length <= 10<sup>4</sup></code></li>
+                        <li><code>-10<sup>9</sup> <= nums[i] <= 10<sup>9</sup></code></li>
+                        <li><code>-10<sup>9</sup> <= target <= 10<sup>9</sup></code></li>
+                        <li><strong>Only one valid answer exists.</strong></li>
+                    </ul>
+                `,
+                functionName: 'twoSum',
+                testcases: [ 
+                    { input: { nums: [2, 7, 11, 15], target: 9 }, expected: [0, 1] },
+                    { input: { nums: [3, 2, 4], target: 6 }, expected: [1, 2] },
+                    { input: { nums: [3, 3], target: 6 }, expected: [0, 1] }
+                ]
+            },
+            'reverse-a-string': {
+                title: 'Reverse a String',
+                description: `
+                    <p>Write a function that reverses a string. The input string is given as an array of characters <code>s</code>.</p>
+                    <p>You must do this by modifying the input array in-place with O(1) extra memory.</p>
+                    <hr>
+                    <p><strong>Example 1:</strong></p>
+                    <pre><strong>Input:</strong> s = ["h","e","l","l","o"]
+<strong>Output:</strong> ["o","l","l","e","h"]</pre>
+                    <hr>
+                    <p><strong>Example 2:</strong></p>
+                    <pre><strong>Input:</strong> s = ["H","a","n","n","a","h"]
+<strong>Output:</strong> ["h","a","n","n","a","H"]</pre>
+                    <hr>
+                    <p><strong>Constraints:</strong></p>
+                    <ul>
+                        <li><code>1 <= s.length <= 10<sup>5</sup></code></li>
+                        <li><code>s[i]</code> is a printable ascii character.</li>
+                    </ul>
+                `,
+                functionName: 'reverseString',
+                testcases: [
+                    { input: { s: ["h","e","l","l","o"] }, expected: ["o","l","l","e","h"] },
+                    { input: { s: ["H","a","n","n","a","h"] }, expected: ["h","a","n","n","a","H"] }
+                ]
+            },
+            'valid-palindrome': {
+                title: 'Valid Palindrome',
+                description: `
+                    <p>A phrase is a <strong>palindrome</strong> if, after converting all uppercase letters into lowercase letters and removing all non-alphanumeric characters, it reads the same forward and backward.</p>
+                    <p>Alphanumeric characters include letters and numbers.</p>
+                    <p>Given a string <code>s</code>, return <code>true</code> <em>if it is a palindrome, or</em> <code>false</code> <em>otherwise</em>.</p>
+                    <hr>
+                    <p><strong>Example 1:</strong></p>
+                    <pre><strong>Input:</strong> s = "A man, a plan, a canal: Panama"
+<strong>Output:</strong> true
+<strong>Explanation:</strong> "amanaplanacanalpanama" is a palindrome.</pre>
+                    <hr>
+                    <p><strong>Example 2:</strong></p>
+                    <pre><strong>Input:</strong> s = "race a car"
+<strong>Output:</strong> false
+<strong>Explanation:</strong> "raceacar" is not a palindrome.</pre>
+                    <hr>
+                    <p><strong>Example 3:</strong></p>
+                    <pre><strong>Input:</strong> s = " "
+<strong>Output:</strong> true
+<strong>Explanation:</strong> s is an empty string "" after removing non-alphanumeric characters.
+Since an empty string reads the same forward and backward, it is a palindrome.</pre>
+                    <hr>
+                    <p><strong>Constraints:</strong></p>
+                    <ul>
+                        <li><code>1 <= s.length <= 2 * 10<sup>5</sup></code></li>
+                        <li><code>s</code> consists only of printable ASCII characters.</li>
+                    </ul>
+                `,
+                functionName: 'isPalindrome',
+                testcases: [
+                    { input: { s: "A man, a plan, a canal: Panama" }, expected: true },
+                    { input: { s: "race a car" }, expected: false },
+                    { input: { s: " " }, expected: true }
+                ]
+            },
+            'fizzbuzz': {
+                title: 'FizzBuzz',
+                description: `
+                    <p>Given an integer <code>n</code>, return <em>a string array</em> <code>answer</code> <em>(1-indexed) where</em>:</p>
+                    <ul>
+                        <li><code>answer[i] == "FizzBuzz"</code> if <code>i</code> is divisible by 3 and 5.</li>
+                        <li><code>answer[i] == "Fizz"</code> if <code>i</code> is divisible by 3.</li>
+                        <li><code>answer[i] == "Buzz"</code> if <code>i</code> is divisible by 5.</li>
+                        <li><code>answer[i] == i</code> (as a string) if none of the above conditions are true.</li>
+                    </ul>
+                    <hr>
+                    <p><strong>Example 1:</strong></p>
+                    <pre><strong>Input:</strong> n = 3
+<strong>Output:</strong> ["1","2","Fizz"]</pre>
+                    <hr>
+                    <p><strong>Example 2:</strong></p>
+                    <pre><strong>Input:</strong> n = 5
+<strong>Output:</strong> ["1","2","Fizz","4","Buzz"]</pre>
+                    <hr>
+                    <p><strong>Example 3:</strong></p>
+                    <pre><strong>Input:</strong> n = 15
+<strong>Output:</strong> ["1","2","Fizz","4","Buzz","Fizz","7","8","Fizz","Buzz","11","Fizz","13","14","FizzBuzz"]</pre>
+                    <hr>
+                    <p><strong>Constraints:</strong></p>
+                    <ul>
+                        <li><code>1 <= n <= 10<sup>4</sup></code></li>
+                    </ul>
+                `,
+                functionName: 'fizzBuzz',
+                testcases: [
+                    { input: { n: 3 }, expected: ["1","2","Fizz"] },
+                    { input: { n: 5 }, expected: ["1","2","Fizz","4","Buzz"] },
+                    { input: { n: 15 }, expected: ["1","2","Fizz","4","Buzz","Fizz","7","8","Fizz","Buzz","11","Fizz","13","14","FizzBuzz"] }
+                ]
+            },
+            'group-anagrams': {
+                title: 'Group Anagrams',
+                description: `
+                    <p>Given an array of strings <code>strs</code>, group <strong>the anagrams</strong> together. You can return the answer in <strong>any order</strong>.</p>
+                    <p>An <strong>Anagram</strong> is a word or phrase formed by rearranging the letters of a different word or phrase, typically using all the original letters exactly once.</p>
+                    <hr>
+                    <p><strong>Example 1:</strong></p>
+                    <pre><strong>Input:</strong> strs = ["eat","tea","tan","ate","nat","bat"]
+<strong>Output:</strong> [["bat"],["nat","tan"],["ate","eat","tea"]]</pre>
+                    <hr>
+                    <p><strong>Example 2:</strong></p>
+                    <pre><strong>Input:</strong> strs = [""]
+<strong>Output:</strong> [[""]]</pre>
+                    <hr>
+                    <p><strong>Example 3:</strong></p>
+                    <pre><strong>Input:</strong> strs = ["a"]
+<strong>Output:</strong> [["a"]]</pre>
+                    <hr>
+                    <p><strong>Constraints:</strong></p>
+                    <ul>
+                        <li><code>1 <= strs.length <= 10<sup>4</sup></code></li>
+                        <li><code>0 <= strs[i].length <= 100</code></li>
+                        <li><code>strs[i]</code> consists of lowercase English letters.</li>
+                    </ul>
+                `,
+                functionName: 'groupAnagrams',
+                testcases: [
+                    { input: { strs: ["eat","tea","tan","ate","nat","bat"] }, expected: [["bat"],["nat","tan"],["ate","eat","tea"]] },
+                    { input: { strs: [""] }, expected: [[""]] },
+                    { input: { strs: ["a"] }, expected: [["a"]] }
+                ]
+            }
+        };
+
+        // This object will be populated dynamically.
+        const starterCode = {};
+
+        // --- Global variables ---
+        let editor;
+        const languageSelector = document.getElementById('language-selector');
+        const runButton = document.getElementById('run-btn');
+        const problemPanelTabs = document.querySelectorAll('.problem-panel .tab-link');
+        const runPanelTabs = document.querySelectorAll('.run-panel .tab-link');
+        let currentProblem; // Store the loaded problem
+
+        // --- Monaco Editor Initialization ---
+        require.config({ paths: { 'vs': 'https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs' } });
+        require(['vs/editor/editor.main'], function() {
+            editor = monaco.editor.create(document.getElementById('editor-container'), {
+                value: '// Select a problem to begin',
+                language: 'cpp', // Default to C++ as per your UI
+                theme: 'vs-dark',
+                automaticLayout: true,
+                fontSize: 14,
+            });
+
+            // --- Main Page Logic (runs after editor is ready) ---
+            
+            // Get the hash, remove the '#' and turn 'problem=fizzbuzz' into a usable object
+            const hashParams = new URLSearchParams(window.location.hash.substring(1));
+            
+            // Default to 'two-sum'
+            const problemId = hashParams.get('problem') || 'two-sum';
+            
+            currentProblem = problemDetails[problemId];
+            
+            if (currentProblem) {
+                document.getElementById('problem-title').textContent = currentProblem.title;
+                document.getElementById('problem-description').innerHTML = currentProblem.description;
+
+                // Dynamically create starter code for ALL languages
+                generateAllStarterCodes(currentProblem);
+                
+                // Set initial editor value and language
+                const initialLang = languageSelector.value || 'cpp';
+                editor.setValue(starterCode[initialLang]);
+                monaco.editor.setModelLanguage(editor.getModel(), initialLang);
+
+                populateTestcaseInputs(currentProblem);
+            } else {
+                // Handle case where problem is not found
+                document.getElementById('problem-title').textContent = 'Problem Not Found';
+                document.getElementById('problem-description').innerHTML = '<p>The problem ID in the URL is not valid. Please select a valid problem.</p>';
+                editor.setValue('// Problem not found');
+            }
+
+            // Add event listeners
+            runButton.addEventListener('click', () => runCode(currentProblem));
+            languageSelector.addEventListener('change', () => {
+                const lang = languageSelector.value;
+                monaco.editor.setModelLanguage(editor.getModel(), lang);
+                editor.setValue(starterCode[lang] || `// No template for ${lang}`);
+            });
+            
+            // Add listeners for new problem panel tabs
+            problemPanelTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Switch active tab link
+                    problemPanelTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    // Switch active tab content
+                    document.querySelectorAll('.problem-panel .tab-content').forEach(c => c.classList.remove('active'));
+                    document.getElementById(tab.dataset.tab + '-content').classList.add('active');
+                });
+            });
+
+            // Add listeners for run panel tabs
+            runPanelTabs.forEach(tab => tab.addEventListener('click', () => switchRunPanelTab(tab)));
+        });
+
+        // Updated to generate starter code for all problems
+        function generateAllStarterCodes(problem) {
+            const { functionName } = problem;
+
+            if (functionName === 'findLexSmallestString') {
+                starterCode.javascript = `/**\n * @param {string} s\n * @param {number} a\n * @param {number} b\n * @return {string}\n */\nvar ${functionName} = function(s, a, b) {\n    // Your code here\n\n};`;
+                starterCode.python = `class Solution(object):\n    def ${functionName}(self, s, a, b):\n        """\n        :type s: str\n        :type a: int\n        :type b: int\n        :rtype: str\n        """\n        # Your code here`;
+                starterCode.cpp = `class Solution {\npublic:\n    string ${functionName}(string s, int a, int b) {\n        // Your code here\n    }\n};`;
+                starterCode.java = `class Solution {\n    public String ${functionName}(String s, int a, int b) {\n        // Your code here\n    }\n}`;
+            } else if (functionName === 'twoSum') {
+                starterCode.javascript = `/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nvar ${functionName} = function(nums, target) {\n    // Your code here\n\n};`;
+                starterCode.python = `class Solution(object):\n    def ${functionName}(self, nums, target):\n        """\n        :type nums: List[int]\n        :type target: int\n        :rtype: List[int]\n        """\n        # Your code here`;
+                starterCode.cpp = `#include <vector>\n#include <unordered_map>\n\nclass Solution {\npublic:\n    std::vector<int> ${functionName}(std::vector<int>& nums, int target) {\n        std::unordered_map<int, int> numMap;\n        for (int i = 0; i < nums.size(); ++i) {\n            int complement = target - nums[i];\n            if (numMap.count(complement)) {\n                return {numMap[complement], i};\n            }\n            numMap[nums[i]] = i;\n        }\n        return {}; // Should not happen based on problem description\n    }\n};`;
+                starterCode.java = `import java.util.HashMap;
+import java.util.Map;
+
+class Solution {\n    public int[] ${functionName}(int[] nums, int target) {\n        Map<Integer, Integer> numMap = new HashMap<>();
+        for (int i = 0; i < nums.length; i++) {
+            int complement = target - nums[i];
+            if (numMap.containsKey(complement)) {
+                return new int[] { numMap.get(complement), i };
+            }
+            numMap.put(nums[i], i);
+        }
+        throw new IllegalArgumentException("No two sum solution"); // Should not happen
+    }\n}`;
+            } else if (functionName === 'reverseString') {
+                starterCode.javascript = `/**\n * @param {character[]} s\n * @return {void} Do not return anything, modify s in-place instead.\n */\nvar ${functionName} = function(s) {\n    // Your code here\n\n};`;
+                starterCode.python = `class Solution(object):\n    def ${functionName}(self, s):\n        """\n        :type s: List[str]\n        :rtype: None Do not return anything, modify s in-place instead.\n        """\n        # Your code here`;
+                starterCode.cpp = `#include <vector>\n#include <algorithm>\n\nclass Solution {\npublic:\n    void ${functionName}(std::vector<char>& s) {\n        std::reverse(s.begin(), s.end());\n    }\n};`;
+                starterCode.java = `class Solution {\n    public void ${functionName}(char[] s) {\n        int left = 0, right = s.length - 1;
+        while (left < right) {
+            char temp = s[left];
+            s[left] = s[right];
+            s[right] = temp;
+            left++;
+            right--;
+        }
+    }\n}`;
+            } else if (functionName === 'isPalindrome') {
+                starterCode.javascript = `/**\n * @param {string} s\n * @return {boolean}\n */\nvar ${functionName} = function(s) {\n    // Your code here\n\n};`;
+                starterCode.python = `class Solution(object):\n    def ${functionName}(self, s):\n        """\n        :type s: str\n        :rtype: bool\n        """\n        # Your code here`;
+                starterCode.cpp = `#include <string>\n#include <algorithm>\n#include <cctype>\n\nclass Solution {\npublic:\n    bool ${functionName}(std::string s) {\n        std::string filtered_s;\n        for (char c : s) {\n            if (std::isalnum(c)) {\n                filtered_s += std::tolower(c);\n            }\n        }\n        std::string reversed_s = filtered_s;\n        std::reverse(reversed_s.begin(), reversed_s.end());\n        return filtered_s == reversed_s;\n    }\n};`;
+                starterCode.java = `class Solution {\n    public boolean ${functionName}(String s) {\n        StringBuilder filtered = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (Character.isLetterOrDigit(c)) {
+                filtered.append(Character.toLowerCase(c));
+            }
+        }
+        String filteredS = filtered.toString();
+        String reversedS = filtered.reverse().toString();
+        return filteredS.equals(reversedS);
+    }\n}`;
+            } else if (functionName === 'fizzBuzz') {
+                starterCode.javascript = `/**\n * @param {number} n\n * @return {string[]}\n */\nvar ${functionName} = function(n) {\n    // Your code here\n\n};`;
+                starterCode.python = `class Solution(object):\n    def ${functionName}(self, n):\n        """\n        :type n: int\n        :rtype: List[str]\n        """\n        # Your code here`;
+                starterCode.cpp = `#include <vector>\n#include <string>\n\nclass Solution {\npublic:\n    std::vector<std::string> ${functionName}(int n) {\n        std::vector<std::string> answer;\n        for (int i = 1; i <= n; ++i) {\n            if (i % 3 == 0 && i % 5 == 0) {\n                answer.push_back("FizzBuzz");\n            } else if (i % 3 == 0) {\n                answer.push_back("Fizz");\n            } else if (i % 5 == 0) {\n                answer.push_back("Buzz");\n            } else {\n                answer.push_back(std::to_string(i));\n            }\n        }\n        return answer;\n    }\n};`;
+                starterCode.java = `import java.util.ArrayList;
+import java.util.List;
+
+class Solution {\n    public List<String> ${functionName}(int n) {\n        List<String> answer = new ArrayList<>();
+        for (int i = 1; i <= n; i++) {
+            if (i % 3 == 0 && i % 5 == 0) {
+                answer.add("FizzBuzz");
+            } else if (i % 3 == 0) {
+                answer.add("Fizz");
+            } else if (i % 5 == 0) {
+                answer.add("Buzz");
+            } else {
+                answer.add(String.valueOf(i));
+            }
+        }
+        return answer;
+    }\n}`;
+            } else if (functionName === 'groupAnagrams') {
+                starterCode.javascript = `/**\n * @param {string[]} strs\n * @return {string[][]}\n */\nvar ${functionName} = function(strs) {\n    // Your code here\n\n};`;
+                starterCode.python = `class Solution(object):\n    def ${functionName}(self, strs):\n        """\n        :type strs: List[str]\n        :rtype: List[List[str]]\n        """\n        # Your code here`;
+                starterCode.cpp = `#include <vector>\n#include <string>\n#include <unordered_map>\n#include <algorithm>\n\nclass Solution {\npublic:\n    std::vector<std::vector<std::string>> ${functionName}(std::vector<std::string>& strs) {\n        std::unordered_map<std::string, std::vector<std::string>> map;\n        for (const std::string& s : strs) {\n            std::string key = s;\n            std::sort(key.begin(), key.end());\n            map[key].push_back(s);\n        }\n        std::vector<std::vector<std::string>> result;\n        for (auto const& [key, val] : map) {\n            result.push_back(val);\n        }\n        return result;\n    }\n};`;
+                starterCode.java = `import java.util.*;
+
+class Solution {\n    public List<List<String>> ${functionName}(String[] strs) {\n        Map<String, List<String>> map = new HashMap<>();
+        for (String s : strs) {
+            char[] charArray = s.toCharArray();
+            Arrays.sort(charArray);
+            String sortedKey = new String(charArray);
+            if (!map.containsKey(sortedKey)) {
+                map.put(sortedKey, new ArrayList<>());
+            }
+            map.get(sortedKey).add(s);
+        }
+        return new ArrayList<>(map.values());
+    }\n}`;
+            }
+        }
+
+        // --- UI Logic ---
+        function switchRunPanelTab(tabElement) {
+            runPanelTabs.forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.run-panel .tab-content').forEach(c => c.classList.remove('active'));
+            tabElement.classList.add('active');
+            document.getElementById(tabElement.dataset.tab + '-content').classList.add('active');
+        }
+        
+        // Rewritten to create tabbed test cases
+        function populateTestcaseInputs(problem) {
+            const container = document.getElementById('testcase-content');
+            container.innerHTML = ''; // Clear previous content
+
+            const tabContainer = document.createElement('div');
+            tabContainer.className = 'testcase-tabs';
+            
+            const tabContentContainer = document.createElement('div');
+            tabContentContainer.className = 'testcase-tab-content-container';
+
+            problem.testcases.forEach((testcase, index) => {
+                // Create Tab Button
+                const tabButton = document.createElement('button');
+                tabButton.className = 'testcase-tab-link';
+                tabButton.dataset.tab = `case-${index}`;
+                tabButton.textContent = `Case ${index + 1}`;
+                
+                // Create Tab Content
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'testcase-tab-content';
+                contentDiv.id = `case-${index}`;
+
+                if (index === 0) {
+                    tabButton.classList.add('active');
+                    contentDiv.classList.add('active');
+                }
+
+                // Create inputs for this testcase
+                Object.keys(testcase.input).forEach(key => {
+                    const value = testcase.input[key];
+                    const inputGroup = document.createElement('div');
+                    inputGroup.className = 'testcase-input-group';
+                    // Use unique IDs for each input
+                    inputGroup.innerHTML = `
+                        <label class="testcase-input-label">${key}</label>
+                        <textarea id="testcase-${index}-input-${key}" class="testcase-input-area">${JSON.stringify(value)}</textarea>
+                    `;
+                    contentDiv.appendChild(inputGroup);
+                });
+
+                tabContainer.appendChild(tabButton);
+                tabContentContainer.appendChild(contentDiv);
+            });
+
+            container.appendChild(tabContainer);
+            container.appendChild(tabContentContainer);
+            
+            // Add event listeners to the new testcase tabs
+            container.querySelectorAll('.testcase-tab-link').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    container.querySelectorAll('.testcase-tab-link').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    
+                    container.querySelectorAll('.testcase-tab-content').forEach(c => c.classList.remove('active'));
+                    container.querySelector(`#${tab.dataset.tab}`).classList.add('active');
+                });
+            });
+        }
+
+        // --- *** NEW *** Code Execution Logic ---
+
+        // Main router function for code execution
+        function runCode(problem) {
+            if (!problem) {
+                console.error("No problem loaded.");
+                return;
+            }
+            
+            const resultContainer = document.getElementById('result-content');
+            switchRunPanelTab(document.querySelector('.run-panel .tab-link[data-tab="result"]'));
+
+            const selectedLang = languageSelector.value;
+            const userCode = editor.getValue();
+
+            // Find which test case is active
+            // Target the button directly within the button container inside #testcase-content
+            const activeTab = document.querySelector('#testcase-content > .testcase-tabs > .testcase-tab-link.active'); 
+            if (!activeTab) {
+                resultContainer.innerHTML = `<pre><span class="error">No active test case tab button found. Please ensure test cases loaded correctly.</span></pre>`;
+                console.error("Could not find element matching selector:", '#testcase-content > .testcase-tabs > .testcase-tab-link.active');
+                console.log("Current #testcase-content HTML:", document.getElementById('testcase-content')?.innerHTML || 'Not Found');
+                return;
+            }
+            
+            const activeCaseIndex = activeTab.dataset.tab.split('-')[1];
+            // Handle array index out of bounds if test cases don't exist
+            if (!problem.testcases || !problem.testcases[activeCaseIndex]) {
+                 resultContainer.innerHTML = `<pre><span class="error">Test case definition not found for index ${activeCaseIndex}.</span></pre>`;
+                 return;
+            }
+            const activeTestcase = problem.testcases[activeCaseIndex];
+
+            const userTestInput = {};
+            try {
+                // Loop through the *defined* input keys for the active test case
+                for (const key of Object.keys(activeTestcase.input)) {
+                    // *** THIS IS THE CORRECTED LINE ***
+                    const textarea = document.getElementById(`testcase-${activeCaseIndex}-input-${key}`); 
+                    
+                    if (!textarea) {
+                         // This error helps if the HTML ID doesn't match the input key
+                         throw new Error(`Could not find textarea with ID: testcase-${activeCaseIndex}-input-${key}`);
+                    }
+                    
+                    // Try parsing the content of the found textarea
+                    userTestInput[key] = JSON.parse(textarea.value);
+                }
+            } catch (error) {
+                 // Catch errors from JSON.parse OR if the textarea wasn't found
+                resultContainer.innerHTML = `<pre><span class="error">Error reading testcase input:</span>\n${error.message}\n\nIs the JSON in the textarea valid?</pre>`;
+                return;
+            }
+
+            // --- ROUTING LOGIC ---
+            if (selectedLang === 'javascript') {
+                // Use existing browser-based execution for JS
+                runJavaScript(problem, userCode, userTestInput, activeTestcase);
+            } else {
+                // Simulate backend execution for other languages
+                simulateBackendExecution(selectedLang, userCode, userTestInput, activeTestcase);
+            }
+        }
+
+        // 1. Real JavaScript Execution (Refactored from your original)
+        function runJavaScript(problem, userCode, userTestInput, activeTestcase) {
+            const resultContainer = document.getElementById('result-content');
+            resultContainer.innerHTML = ''; 
+
+            try {
+                const args = Object.values(userTestInput);
+                
+                // Create a copy of arguments for in-place modifications (like reverseString)
+                const argsCopy = JSON.parse(JSON.stringify(args));
+                
+                // Use new Function to execute the code
+                const executor = new Function(userCode + `\nreturn ${problem.functionName}(...${JSON.stringify(argsCopy)});`);
+                
+                const startTime = performance.now();
+                const result = executor();
+                const endTime = performance.now();
+                
+                const expectedOutput = activeTestcase.expected;
+                
+                let finalResult = result;
+                if (problem.functionName === 'reverseString') {
+                    // The 's' array is in argsCopy[0]. 'result' will be undefined.
+                    finalResult = argsCopy[0];
+                }
+                
+                // Handle complex outputs like Group Anagrams (order doesn't matter)
+                let passed;
+                if (problem.functionName === 'groupAnagrams') {
+                    passed = compareAnagramResults(finalResult, expectedOutput);
+                } else {
+                    passed = JSON.stringify(finalResult) === JSON.stringify(expectedOutput);
+                }
+                
+                resultContainer.innerHTML = `
+                    <pre><span class="${passed ? 'success' : 'error'}"><strong>${passed ? 'Accepted' : 'Wrong Answer'}</strong></span> (Runtime: ${(endTime - startTime).toFixed(2)} ms)</pre>
+                    <hr style="border-top: 1px solid #3c3c3c; margin: 1rem 0;">
+                    <div class="result-line">
+                        <strong>Input:</strong>
+                        <pre>${JSON.stringify(args)}</pre>
+                    </div>
+                    <div class="result-line">
+                        <strong>Your Output:</strong>
+                        <pre>${JSON.stringify(finalResult)}</pre>
+                    </div>
+                    <div class="result-line">
+                        <strong>Expected:</strong>
+                        <pre>${JSON.stringify(expectedOutput)}</pre>
+                    </div>
+                `;
+            } catch (error) {
+                resultContainer.innerHTML = `<pre><span class="error">Runtime Error:</span>\n${error.stack}</pre>`;
+            }
+        }
+        
+        // Helper function for groupAnagrams
+        function compareAnagramResults(a, b) {
+            if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+            // Function to normalize the inner arrays and the outer array for comparison
+            const normalize = arr => {
+                return arr.map(inner => {
+                    // Ensure inner is an array before sorting
+                    return Array.isArray(inner) ? inner.slice().sort().join(',') : JSON.stringify(inner);
+                }).sort().join('|');
+            };
+            return normalize(a) === normalize(b);
+        }
+
+        // 2. Real Backend Execution
+        async function simulateBackendExecution(lang, code, testInput, activeTestcase) {
+            const resultContainer = document.getElementById('result-content');
+            
+            // 1. Show a loading/running message
+            resultContainer.innerHTML = `<pre>Running ${lang} on server...</pre>`;
+
+            try {
+                // 2. Send data to your new backend
+                const response = await fetch('http://localhost:5000/execute', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        language: lang,
+                        code: code,
+                        input: testInput,
+                        functionName: currentProblem.functionName // Send functionName
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text(); // Get more details from backend error
+                    throw new Error(`API Error: ${response.status} ${response.statusText}. Response: ${errorText}`);
+                }
+
+                const data = await response.json();
+
+                // 3. Display the real results from the server
+                if (data.stderr) {
+                    resultContainer.innerHTML = `<pre><span class="error">Runtime Error:</span>\n${data.stderr}</pre>`;
+                    return;
+                }
+
+                const expectedOutput = activeTestcase.expected;
+                const finalResult = data.output; // Assuming backend already parsed JSON if necessary
+                
+                let passed;
+                if (currentProblem.functionName === 'groupAnagrams') {
+                    passed = compareAnagramResults(finalResult, expectedOutput);
+                } else {
+                     // Direct comparison might fail if backend sends stringified JSON vs frontend expects object
+                     // Safer to stringify both for comparison unless backend guarantees parsed output matching expected format
+                    passed = JSON.stringify(finalResult) === JSON.stringify(expectedOutput);
+                }
+                
+                resultContainer.innerHTML = `
+                    <pre><span class="${passed ? 'success' : 'error'}"><strong>${passed ? 'Accepted' : 'Wrong Answer'}</strong></span> (Runtime: ${data.runtime})</pre>
+                    <hr style="border-top: 1px solid #3c3c3c; margin: 1rem 0;">
+                    <div class="result-line">
+                        <strong>Input:</strong>
+                        <pre>${JSON.stringify(Object.values(testInput))}</pre>
+                    </div>
+                    <div class="result-line">
+                        <strong>Your Output:</strong>
+                        <pre>${JSON.stringify(finalResult)}</pre>
+                    </div>
+                    <div class="result-line">
+                        <strong>Expected:</strong>
+                        <pre>${JSON.stringify(expectedOutput)}</pre>
+                    </div>
+                `;
+            } catch (err) {
+                resultContainer.innerHTML = `<pre><span class="error">Network/API Error:</span>\n${err.message}\n\n(Did you start the backend server at http://localhost:5000?)</pre>`;
+            }
+        }
+            
+    </script>
+</body>
+</html>
